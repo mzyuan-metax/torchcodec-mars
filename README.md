@@ -1,7 +1,5 @@
 # torchcodec-mars
 
-[中文版](README_CN.md)
-
 ## 1. Overview
 
 TorchCodec is PyTorch's video and audio decoding library: backed by FFmpeg, it
@@ -22,11 +20,11 @@ supported path).
 
 | Branch | Version | Highlights |
 |---|---|---|
-| `main` | 0.6.0 | Source-level port baseline; CPU decode fully validated (dual-track oracle parity) |
-| `0.6.0` | 0.6.0 | Same baseline as `main` (tree-identical); version branch carrier |
+| `0.6.0` | 0.6.0 | Source-level port baseline; CPU decode fully validated (dual-track oracle parity) |
 
 > Release identifiers (including SDK versions) live in [AGENTS.md](AGENTS.md)
-> and tags; this section records upstream versions only.
+> and tags; this section records upstream versions only. This branch carries
+> the 0.6.0 port baseline only.
 
 ## 2. Features
 
