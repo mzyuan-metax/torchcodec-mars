@@ -22,7 +22,7 @@ import torchcodec  # noqa: E402  (import order — see AGENTS.md)
 from torchcodec import decoders  # noqa: E402
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(_HERE)
+_REPO = os.path.dirname(os.path.dirname(_HERE))  # mars/tests -> mars -> repo root
 M = os.environ.get("TC_MEDIA", os.path.join(_REPO, "test", "resources"))
 FFMPEG = os.environ.get(
     "FFMPEG",
@@ -67,19 +67,27 @@ cmp4d(tc_s0_hwc, ff0, "torchcodec_s0 vs ffmpeg_s0")
 cmp4d(tc_def_hwc, ff3, "torchcodec_default vs ffmpeg_s3")
 
 # --- torchvision VideoReader (pyav backend; picks the first video stream) ---
-from torchvision.io import VideoReader  # noqa: E402
+# Conditional: skipped when torchvision is not importable in this venv
+# (independent reference track; the ffmpeg CLI comparison above is the
+# always-available independent path).
+try:
+    from torchvision.io import VideoReader  # noqa: E402
+except ImportError as e:
+    print(f"torchvision unavailable ({e}); skipping torchvision comparison")
+    VideoReader = None
 
-vr = VideoReader(VIDEO)
-tv = torch.stack([f["data"] for f in vr]).numpy()  # (T,C,H,W), pyav NCHW
-print("torchvision frames (T,C,H,W):", tv.shape)
-# pyav uses its own bundled FFmpeg; compare stream0 (same stream torchvision
-# selects). RGB conversion differs across FFmpeg majors (colorspace handling);
-# the decode itself is spec-deterministic.
-if tv.shape == tc_s0.shape:
-    d = np.abs(tv.astype(np.int32) - tc_s0.astype(np.int32))
-    print(f"torchvision(pyav) vs torchcodec_s0: exact_frac={(tv == tc_s0).mean():.6f} "
-          f"max_diff={d.max()} mean_diff={d.mean():.4f}")
-else:
-    print(f"torchvision vs torchcodec_s0: shape {tv.shape} vs {tc_s0.shape}")
+if VideoReader is not None:
+    vr = VideoReader(VIDEO)
+    tv = torch.stack([f["data"] for f in vr]).numpy()  # (T,C,H,W), pyav NCHW
+    print("torchvision frames (T,C,H,W):", tv.shape)
+    # pyav uses its own bundled FFmpeg; compare stream0 (same stream torchvision
+    # selects). RGB conversion differs across FFmpeg majors (colorspace handling);
+    # the decode itself is spec-deterministic.
+    if tv.shape == tc_s0.shape:
+        d = np.abs(tv.astype(np.int32) - tc_s0.astype(np.int32))
+        print(f"torchvision(pyav) vs torchcodec_s0: exact_frac={(tv == tc_s0).mean():.6f} "
+              f"max_diff={d.max()} mean_diff={d.mean():.4f}")
+    else:
+        print(f"torchvision vs torchcodec_s0: shape {tv.shape} vs {tc_s0.shape}")
 
 print("THREE-WAY-DONE")

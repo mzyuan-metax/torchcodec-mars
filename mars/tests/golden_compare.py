@@ -22,7 +22,7 @@ import torchcodec  # noqa: E402  (import order — see AGENTS.md)
 from torchcodec import decoders  # noqa: E402
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(_HERE)
+_REPO = os.path.dirname(os.path.dirname(_HERE))  # mars/tests -> mars -> repo root
 M = os.environ.get("TC_MEDIA", os.path.join(_REPO, "test", "resources"))
 O = sys.argv[1] if len(sys.argv) > 1 else os.path.join(_REPO, "tc-out")
 
