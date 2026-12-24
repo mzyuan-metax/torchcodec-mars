@@ -1,0 +1,66 @@
+{
+ "conditions": {
+  "device": "CPU (GPU decode unsupported; CPU soft decode is the only path)",
+  "ffmpeg": "SDK FFmpeg (libavcodec 58 series)",
+  "reps": 3,
+  "metric": "best-of-reps throughput (frames or samples per second)"
+ },
+ "items": [
+  {
+   "object": "nasa_h264_best(480x270x390)",
+   "path": "torchcodec",
+   "fps": 1975.5,
+   "unit": "frames/s",
+   "note": ""
+  },
+  {
+   "object": "nasa_h264_s0(320x180x325)",
+   "path": "torchcodec",
+   "fps": 4087.3,
+   "unit": "frames/s",
+   "note": ""
+  },
+  {
+   "object": "hevc(10f)",
+   "path": "torchcodec",
+   "fps": 2586.5,
+   "unit": "frames/s",
+   "note": ""
+  },
+  {
+   "object": "av1(640x360x125)",
+   "path": "torchcodec",
+   "fps": 589.2,
+   "unit": "frames/s",
+   "note": ""
+  },
+  {
+   "object": "nasa_h264_best(480x270x390)",
+   "path": "ffmpeg-cli",
+   "fps": 1492.1,
+   "unit": "frames/s",
+   "note": "same SDK FFmpeg, independent path (baseline)"
+  },
+  {
+   "object": "nasa_h264_s0(320x180x325)",
+   "path": "ffmpeg-cli",
+   "fps": 2592.3,
+   "unit": "frames/s",
+   "note": "same SDK FFmpeg, independent path (baseline)"
+  },
+  {
+   "object": "wav_s32(1x64000)",
+   "path": "torchcodec",
+   "fps": 125725623.6,
+   "unit": "samples/s",
+   "note": ""
+  },
+  {
+   "object": "wav_s32(1x64000)",
+   "path": "ffmpeg-cli",
+   "fps": 3462008.1,
+   "unit": "samples/s",
+   "note": "same SDK FFmpeg, independent path (baseline)"
+  }
+ ]
+}

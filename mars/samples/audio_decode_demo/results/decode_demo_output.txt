@@ -1,0 +1,10 @@
+== audio decode demo ==
+file: sine_440_16k_s32.wav
+shape: (1, 16000) dtype: float32 sample_rate: 16000
+peak: 0.5 mean: 0.0000
+dump: results/audio_samples.npy
+== video decode demo ==
+file: nasa_13013.mp4 (first 10 frames)
+shape: (10, 3, 270, 480) dtype: uint8
+mean pixel: 9.90
+dump: results/video_first10.npy

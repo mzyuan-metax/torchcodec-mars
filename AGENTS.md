@@ -30,7 +30,10 @@
 - `src/torchcodec/` — Python 包（decoders/samplers/encoders/_frame 等）+ 随包分发的 C++ 源码（上游行为）
 - `src/torchcodec/_core/` — C++/FFmpeg 绑定与 CMake（**本移植的适配点**：CMakeLists.txt、CudaDeviceInterface.cpp）
 - `test/` — 上游测试套件 + `test/resources/`（测试媒体与 golden 参考帧）
-- `verification/` — 本移植的双轨验证脚本（validate/compare/golden/three-way）
+- `mars/` — 移植项目文件统一目录：tests/（一键 runner + 功能 pytest + 双轨/golden/三方
+  脚本）、reports/（四态覆盖清单）、docs/（PORT-HISTORY/KNOWN-ISSUES/PORT-DIFF/
+  UPSTREAM-TRACK）、benchmarks/（吞吐基准与原始数据）、samples/（解码 demo）、
+  QUICK_START/ENV/PERF/PROMPT/requirements/scripts（见 mars/README.md）
 - `benchmarks/`、`docs/`、`examples/`、`packaging/` — 上游原样
 - `version.txt` — 版本（含 mars 本地版本段）
 
@@ -78,7 +81,7 @@ python setup.py bdist_wheel
    - FFmpeg 探测：`HPCC_PATH` 模式直接解析 `libavcodec.pc` 的 Version 字段
      （SDK 为 tar 解包形态、.pc 前缀路径无效，且**无需 pkg-config**）+ 手工
      include/link 接线；否则走上游 pkg-config 路径。
-3. `version.txt`、README.md、AGENTS.md、verification/；删 `.github/`。
+3. `version.txt`、README.md、AGENTS.md、mars/；删 `.github/`。
 
 **运行时**：仅需 `HPCC_PATH` 环境变量（Mars torch 的 `USE_HPCC` 检测依赖它）。
 产物 .so 内嵌 RPATH（ffmpeg/lib、torch/lib、hpcc/lib64）+ 显式 NEEDED
@@ -95,7 +98,7 @@ libruntime_cu/libhcruntime → **无需 LD_LIBRARY_PATH、无需 LD_PRELOAD**。
    `torch._dynamo` 导入链的 polyfills 交互相关；无后台线程；按导入模式确定性复现）。
    **规避**：顶层 `import torchcodec` 置于最前，随后用
    `from torchcodec import decoders`（或属性访问 `torchcodec.decoders.X`）。
-   本仓 verification/ 脚本均已采用安全形态。
+   本仓 mars/tests/ 脚本均已采用安全形态。
 2. **torch Caffe2Config 的 CUDA 探测 vs cu-bridge**：现象——`find_package(Torch)` 经
    Caffe2Config 要求 CUDA 工具链；cu-bridge nvcc 不输出 CMake 可识别的版本标记、
    无 `nvvm/libdevice`，CMake 4.x `enable_language(CUDA)` 必败。规避——§4 的
@@ -117,8 +120,36 @@ libruntime_cu/libhcruntime → **无需 LD_LIBRARY_PATH、无需 LD_PRELOAD**。
 
 ## 6. 验证状态（真机实测，Mars GPU ×2 环境）
 
-**双轨主门禁（厂商参照 wheel oracle vs 本移植，同一脚本同一媒体）**：
-`compare_oracle_ours.py` **166 项检查，除版本字符串外全部一致**：
+### 6.1 功能测试闭环（2026-12-25，runner 可复现门禁对象）
+
+**一键入口**：`bash mars/tests/run_all.sh`（七步；`TC_UPSTREAM=1` 追加上游套件对拍）。
+**最终实跑（2026-12-25，真机）**：**8/8 步骤 PASS，退出码 0**——
+
+| 步骤 | 结果 |
+|---|---|
+| env_probe / import_probe（双方 venv） | PASS（版本 0.6.0+torchcodec0.6.0-hpcc3.10.2.6 / 厂商 0.6.0+f9d08ec） |
+| functional_pytest（算子+函数 API 两类） | **33 passed**（test_decode_pipeline + test_api_surface） |
+| upstream_suite（上游 test/ 套件，排除 test_ops.py） | **本移植 vs 厂商参照逐项一致：509 failed / 197 passed / 2 skipped**——失败为 SDK 基线属性（KI-TC-01 版本串解析 / KI-TC-02 golden 舍入带 / KI-TC-03 file-like），非移植缺口 |
+| oracle_dual_track | **165 项检查 failures=0**（除版本串外全字段一致）+ stderr 零 HCR |
+| golden_compare | max_abs_diff=3（≤3/255 swscale 舍入带），36 帧比对 |
+| three_way | ffmpeg CLI 双流字节级一致（exact_elem_frac=1.000000）；torchvision 段条件化（venv 无 torchvision 自动跳过） |
+
+**测试覆盖明细**（四态清单与逐项验证方式）：
+- 算子（解码管线）：**17/20 = 85.0%** → 清单 `mars/reports/ops-coverage.md`
+  （不支持 3：GPU 硬件解码 KI-TC-04 / file-like KI-TC-03 / 纯 fmt PCM WAV KI-TC-08；
+  初判不支持 1：VPU 接入，不计分母）。
+- 函数 API：**54/55 = 98.2%** → 清单 `mars/reports/api-coverage.md`
+  （不支持 1：`create_from_file_like` KI-TC-03）。
+- CLI / 服务 API / Web：本项目不涉及（不测、README 不留行）。
+- 复现入口：`mars/tests/run_all.sh`（相对路径自检 `$HERE/../..`；退出码 0 = 无 FAIL）；
+  单测/脚本用法见 `mars/tests/README.md`。
+
+**解码吞吐基准**（绝对值 + SDK 同口径基线，2026-12-25 真机）：见 `mars/PERF.md`
+与 `mars/benchmarks/results/decode_throughput.json`（nasa best 流 1975.5 frames/s
+= 同 SDK ffmpeg CLI 基线 1492.1 的 1.32×；stream0 4087.3 vs 2592.3 = 1.58×）。
+
+**双轨 oracle 探针明细（历史首跑 + 2026-12-25 复跑一致）**：
+`compare_oracle_ours.py` **165 项检查，除版本字符串外全部一致**：
 
 | 探针 | 内容 | 结果 |
 |---|---|---|
@@ -153,6 +184,12 @@ libruntime_cu/libhcruntime → **无需 LD_LIBRARY_PATH、无需 LD_PRELOAD**。
 像素格式如实记录：解码输出 YUV420P（源格式）→ libswscale → RGB24（uint8 NCHW/NHWC）。
 视频解码域无数值量化面（量化门控口径 N/A）。
 
+### 6.2 审计记录
+
+| 日期 | 场景 | 对象 | 结论 | 命中/误报定性 | 处理 |
+|---|---|---|---|---|---|
+| 2026-12-25 | 全树红线（推送前） | torchcodec-mars 工作树（main + 新增 mars/ 树） | **AUDIT PASS** | 首扫 1 条真命中：mars/PROMPT.md:45 字面罗列禁串词 → 改引用式表述（指向 mars-hpcc-github §0.1）；复扫零命中、无自然词误报放行项 | 修复后推送 |
+
 ## 7. 已知限制/边界
 
 1. **GPU 硬件解码不支持**：上游 NVDEC/CUDA 路径编译保留、运行时显式断言关闭；
@@ -169,11 +206,16 @@ libruntime_cu/libhcruntime → **无需 LD_LIBRARY_PATH、无需 LD_PRELOAD**。
 5. **跨 FFmpeg 大版本的 RGB 输出差异**：同一码流经不同 FFmpeg 大版本解码，YUV 位精确、
    RGB 可有 ≤21/255 级差异（颜色空间处理演进）；对像素级比对请固定 FFmpeg 构建
    （本移植 oracle 对齐即基于此：同 SDK FFmpeg → 字节级一致）。
-6. 导入顺序敏感问题见 §5.1（环境级，非本仓缺陷）。
+6. **纯 fmt PCM WAV 解码**：SDK FFmpeg 4.4.3 音频路径对 16 字节纯 PCM fmt WAV
+   （s16/s32 均含，CLI 自制标准文件亦复现）返回 0 通道帧报错；
+   WAVE_FORMAT_EXTENSIBLE s32 与容器音轨正常；厂商参照同状（KI-TC-08）。
+   规避：WAV 用 extensible 形态或容器格式。
+7. 导入顺序敏感问题见 §5.1（环境级，非本仓缺陷）。
 
 ## 8. 相关技能
 
 - `mars-hpcc-offline-build` —— 离线真卡编译底座 + 厂商 wheel 取证方法论（§7.2）
 - `mars-hpcc-github` —— 仓库命名/README/AGENTS/Release 规范与推送审计
+- `mars-hpcc-torchcodec` —— 项目专属约定（移植经验/构建口径/已知缺口）
 - `mars-hpcc-dev-apps` —— VPU 视频编解码 API 与 FFmpeg 集成背景（§4/§5）
 - `mars-hpcc-torchvision` —— 视频解码域背景（video_reader/FFmpeg 开关、hcjpeg 链）

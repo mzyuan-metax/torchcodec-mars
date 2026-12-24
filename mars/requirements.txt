@@ -1,0 +1,14 @@
+# torchcodec-mars 运行/测试依赖（精确版本，单一事实源）
+# 上游已有依赖清单（pyproject.toml / setup.py）保留在原位；本文件只列本项目
+# 运行与 mars/tests 功能测试所需的精确版本。
+# 离线安装：bash mars/scripts/install_deps.sh（--no-index --find-links wheelhouse）
+
+# --- 运行核心 ---
+torch>=2.4,<2.7          # Mars 版 torch（随平台 wheel；版本口径见 AGENTS.md §1）
+numpy>=1.24              # 探针/比对脚本
+
+# --- 功能测试（mars/tests） ---
+pytest>=8.0              # test_decode_pipeline.py / test_api_surface.py / 上游套件
+
+# --- 可选（条件步骤） ---
+# torchvision        # three_way_compare.py 的 torchvision 段（venv 无则自动跳过）
