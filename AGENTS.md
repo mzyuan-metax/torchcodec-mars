@@ -189,6 +189,7 @@ libruntime_cu/libhcruntime → **无需 LD_LIBRARY_PATH、无需 LD_PRELOAD**。
 | 日期 | 场景 | 对象 | 结论 | 命中/误报定性 | 处理 |
 |---|---|---|---|---|---|
 | 2026-12-25 | 全树红线（推送前） | torchcodec-mars 工作树（main + 新增 mars/ 树） | **AUDIT PASS** | 首扫 1 条真命中：mars/PROMPT.md:45 字面罗列禁串词 → 改引用式表述（指向 mars-hpcc-github §0.1）；复扫零命中、无自然词误报放行项 | 修复后推送 |
+| 2027-01-01 | 全树红线审计（README 规范化推送前） | docs/readme-standardize 分支树（README.md/README_CN.md 段落序号化 + 双语免责声明对齐） | **AUDIT PASS** | 六检查项零命中（禁串仅自然词误报已过滤） | 审计后提交推送 |
 
 ## 7. 已知限制/边界
 

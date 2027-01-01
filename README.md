@@ -7,13 +7,16 @@
 TorchCodec is PyTorch's video and audio decoding library: backed by FFmpeg, it
 decodes video and audio streams into PyTorch tensors, offering per-frame,
 range-based, and timestamp-based random access, batch decoding, samplers, and
-stream/container metadata extraction. This repository ports it to the Mars
-HTHPCC software stack at source level: the native layer is a pure C++ FFmpeg
-binding (direct g++ compilation, no CUDA kernels) linking the SDK's bundled
-FFmpeg; the CPU software-decode path is fully functional. The upstream
-NVIDIA GPU decode paths (NVDEC/NPP) are kept compiled but explicitly asserted
-off at runtime on this stack (honest gap — CPU software decode is the only
-supported path).
+stream/container metadata extraction.
+
+This repository ports it to the Mars HTHPCC software stack at source level:
+
+1. The native layer is a pure C++ FFmpeg binding (direct g++ compilation, no
+   CUDA kernels) linking the SDK's bundled FFmpeg;
+2. The CPU software-decode path is fully functional;
+3. The upstream NVIDIA GPU decode paths (NVDEC/NPP) are kept compiled but
+   explicitly asserted off at runtime on this stack (honest gap — CPU software
+   decode is the only supported path).
 
 > Upstream source: [pytorch/torchcodec](https://github.com/pytorch/torchcodec)
 > (BSD 3-Clause License).
@@ -76,15 +79,19 @@ via `mars/tests/run_all.sh`):
 | Operators (decode pipeline) | 17/20 (85.0%) | [ops-coverage.md](mars/reports/ops-coverage.md) |
 | Function API | 54/55 (98.2%) | [api-coverage.md](mars/reports/api-coverage.md) |
 
-> Dual-track oracle parity (vendor reference wheel vs this port, same script
-> and media): 165 checks identical except version strings; independent
-> reference tracks: SDK ffmpeg CLI rawvideo byte-exact on both video streams,
-> upstream golden frames within ≤3/255 (FFmpeg 4.3↔4.4.3 swscale rounding
-> band). The upstream pytest suite is baseline-identical between this port and
-> the vendor reference wheel (509 failed / 197 passed / 2 skipped — failures
-> are SDK-baseline properties, not port gaps; see
-> [KNOWN-ISSUES.md](mars/docs/KNOWN-ISSUES.md) KI-TC-01/02/03). Unsupported
-> items and reasons are listed per category in the coverage files.
+Cross-validation tracks:
+
+1. Dual-track oracle parity (vendor reference wheel vs this port, same
+   script and media): 165 checks identical except version strings;
+2. Independent reference — SDK ffmpeg CLI rawvideo: byte-exact on both video
+   streams; upstream golden frames: within ≤3/255 (FFmpeg 4.3↔4.4.3 swscale
+   rounding band);
+3. Upstream pytest suite is baseline-identical between this port and the
+   vendor reference wheel (509 failed / 197 passed / 2 skipped — failures
+   are SDK-baseline properties, not port gaps; see
+   [KNOWN-ISSUES.md](mars/docs/KNOWN-ISSUES.md) KI-TC-01/02/03).
+
+Unsupported items and reasons are listed per category in the coverage files.
 
 ## 4. Prompt
 
@@ -169,5 +176,7 @@ installer: [mars/scripts/install_deps.sh](mars/scripts/install_deps.sh).
 - License: BSD 3-Clause (upstream); upstream attribution in the LICENSE file.
 
 ## Disclaimer / 免责声明
+
+本仓库代码基于上游开源项目适配修改，仅供研究测试使用。运行产生的任何系统异常、GPU 硬件损坏、数据丢失等风险，均由使用者自行承担，仓库维护者不承担相关责任。使用即表示同意本声明。联系邮箱：labelnet@foxmail.com。
 
 The code in this repository is adapted from upstream open-source projects for research and testing only. Users shall bear all risks including system exceptions, GPU hardware damage, data loss, etc. The maintainers are not liable for any damages. By using this code, you agree to this disclaimer. Contact: labelnet@foxmail.com.
