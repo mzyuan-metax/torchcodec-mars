@@ -6,10 +6,14 @@
 
 TorchCodec 是 PyTorch 的视频与音频解码库：以 FFmpeg 为后端，把视频流/音频流解码为
 PyTorch 张量，提供逐帧/按区间/按时间戳的随机访问、批量解码、采样器与流/容器元数据
-提取。本仓库将其源码级移植到 Mars HTHPCC 软件栈：native 层为纯 C++ FFmpeg 绑定
-（g++ 直编，无 CUDA 内核），链接 SDK 自带 FFmpeg；CPU 软解路径完整可用。上游的
-NVIDIA GPU 解码路径（NVDEC/NPP）在本栈编译保留但运行时以显式断言关闭（诚实缺口——
-CPU 软解为唯一支持路径）。
+提取。
+
+本仓库将其源码级移植到 Mars HTHPCC 软件栈：
+
+1. native 层为纯 C++ FFmpeg 绑定（g++ 直编，无 CUDA 内核），链接 SDK 自带 FFmpeg；
+2. CPU 软解路径完整可用；
+3. 上游的 NVIDIA GPU 解码路径（NVDEC/NPP）在本栈编译保留但运行时以显式断言关闭
+   （诚实缺口——CPU 软解为唯一支持路径）。
 
 > 上游源：[pytorch/torchcodec](https://github.com/pytorch/torchcodec)
 > （BSD 3-Clause License）。
@@ -63,12 +67,17 @@ CPU 软解为唯一支持路径）。
 | 算子（解码管线） | 17/20（85.0%） | [ops-coverage.md](mars/reports/ops-coverage.md) |
 | 函数 API | 54/55（98.2%） | [api-coverage.md](mars/reports/api-coverage.md) |
 
-> 双轨 oracle 对拍（厂商参照 wheel vs 本移植，同一脚本同一媒体）：165 项检查除
-> 版本字符串外全部一致；独立参考轨：SDK ffmpeg CLI rawvideo 两条视频流字节级一致、
-> 上游 golden 参考帧 ≤3/255（FFmpeg 4.3↔4.4.3 swscale 舍入带）。上游 pytest 套件
-> 在本移植与厂商参照 wheel 间结果逐项一致（509 failed / 197 passed / 2 skipped——
-> 失败为 SDK 基线属性、非移植缺口，见 [KNOWN-ISSUES.md](mars/docs/KNOWN-ISSUES.md)
-> KI-TC-01/02/03）。不支持项与原因逐条见各清单文件。
+交叉验证轨：
+
+1. 双轨 oracle 对拍（厂商参照 wheel vs 本移植，同一脚本同一媒体）：165 项检查
+   除版本字符串外全部一致；
+2. 独立参考轨——SDK ffmpeg CLI rawvideo：两条视频流字节级一致；上游 golden
+   参考帧：≤3/255（FFmpeg 4.3↔4.4.3 swscale 舍入带）；
+3. 上游 pytest 套件在本移植与厂商参照 wheel 间结果逐项一致（509 failed /
+   197 passed / 2 skipped——失败为 SDK 基线属性、非移植缺口，见
+   [KNOWN-ISSUES.md](mars/docs/KNOWN-ISSUES.md) KI-TC-01/02/03）。
+
+不支持项与原因逐条见各清单文件。
 
 ## 4. 提示词
 
@@ -150,6 +159,8 @@ Demo 案例清单：[mars/samples/README.md](mars/samples/README.md)。
   [Releases 页](https://github.com/mzyuan-metax/torchcodec-mars/releases)。
 - 许可：BSD 3-Clause（上游）；上游署名见 LICENSE 文件。
 
-## 免责声明
+## Disclaimer / 免责声明
 
 本仓库代码基于上游开源项目适配修改，仅供研究测试使用。运行产生的任何系统异常、GPU 硬件损坏、数据丢失等风险，均由使用者自行承担，仓库维护者不承担相关责任。使用即表示同意本声明。联系邮箱：labelnet@foxmail.com。
+
+The code in this repository is adapted from upstream open-source projects for research and testing only. Users shall bear all risks including system exceptions, GPU hardware damage, data loss, etc. The maintainers are not liable for any damages. By using this code, you agree to this disclaimer. Contact: labelnet@foxmail.com.
